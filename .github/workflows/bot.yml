@@ -7,9 +7,15 @@ on:
     - cron: "*/15 0-2 * * *"
   workflow_dispatch:
 
+concurrency:
+  group: bot-neymar-sync
+  cancel-in-progress: false
+
 jobs:
   executar-bot:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -33,4 +39,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add estado_neymar.db
-          git diff --staged --quiet || (git commit -m "Atualiza estado_neymar.db" && git push)
+          if ! git diff --staged --quiet; then
+            git commit -m "Atualiza estado_neymar.db"
+            git fetch origin main
+            git merge -s recursive -X ours origin/main -m "Sincroniza estado_neymar.db" || true
+            git push
+          fi
